@@ -274,6 +274,7 @@ async def start_handler(message: types.Message):
     await message.answer(start_text)
 
 
+
 # =====================================
 # 8. BROADCAST
 # =====================================
@@ -282,10 +283,18 @@ async def start_handler(message: types.Message):
 async def broadcast_handler(message: types.Message):
 
     # Admin tekshiruvi
-    if not message.from_user or message.from_user.id != ADMIN_ID:
+    if not message.from_user:
         return
 
-    # Xabar matni
+    if message.from_user.id != ADMIN_ID:
+        await message.answer(
+            f"❌ Sizda ruxsat yo'q!\n"
+            f"Sizning Telegram ID: {message.from_user.id}\n"
+            f"Koddagi ADMIN_ID: {ADMIN_ID}"
+        )
+        return
+
+    # Xabar matnini olish
     text = (message.text or "").partition(" ")[2].strip()
 
     if not text:
@@ -296,11 +305,13 @@ async def broadcast_handler(message: types.Message):
         )
         return
 
+    # Foydalanuvchilar ro'yxati
     users = get_users()
 
     if not users:
         await message.answer(
-            "Hozircha bazada foydalanuvchilar yo'q."
+            "❌ Bazada foydalanuvchilar topilmadi.\n"
+            "Ular botga /start bosishi kerak."
         )
         return
 
@@ -308,23 +319,19 @@ async def broadcast_handler(message: types.Message):
     failed = 0
 
     status = await message.answer(
-        "📢 Broadcast boshlandi!\n\n"
+        "📢 Xabar yuborish boshlandi!\n\n"
         f"👥 Jami foydalanuvchilar: {len(users)}"
     )
 
     for user_id in users:
-
         try:
-
             await bot.send_message(
                 chat_id=user_id,
                 text=text
             )
-
             sent += 1
 
         except TelegramRetryAfter as error:
-
             await asyncio.sleep(error.retry_after + 1)
 
             try:
@@ -333,31 +340,28 @@ async def broadcast_handler(message: types.Message):
                     text=text
                 )
                 sent += 1
-
             except Exception:
                 failed += 1
 
         except (TelegramForbiddenError, TelegramBadRequest):
-
             failed += 1
 
         except Exception:
-
             logger.exception(
-                "Broadcast error: %s",
+                "Broadcast xatosi: %s",
                 user_id
             )
-
             failed += 1
 
         await asyncio.sleep(0.05)
 
     await status.edit_text(
-        "✅ Broadcast yakunlandi!\n\n"
+        "✅ Xabar yuborish yakunlandi!\n\n"
         f"👥 Jami: {len(users)}\n"
         f"📨 Yuborildi: {sent}\n"
         f"❌ Yuborilmadi: {failed}"
     )
+
 
 
 # =====================================
